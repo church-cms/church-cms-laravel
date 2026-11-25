@@ -188,8 +188,12 @@ class DonationController extends Controller
             Log::error('M-Pesa STK no CheckoutRequestID', ['result' => $result]);
             $apiMsg = $result['errorMessage'] ?? ($result['ResultDesc'] ?? null);
             return response()->json(['error' => $apiMsg ?: 'Failed to initiate M-Pesa payment. Check your credentials.'], 422);
-        } catch (Exception $e) {
-            Log::error('M-Pesa STK error: ' . $e->getMessage());
+        } catch (\App\Services\Payment\MpesaException $e) {
+            // Config / credential / phone problems — safe to show the reason
+            Log::warning('M-Pesa STK: ' . $e->getMessage());
+            return response()->json(['error' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            Log::error('M-Pesa STK error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['error' => 'M-Pesa service unavailable. Try again later.'], 500);
         }
     }

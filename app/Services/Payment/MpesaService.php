@@ -15,23 +15,43 @@ class MpesaService
 
     public function __construct(string $consumerKey = '', string $consumerSecret = '', string $shortcode = '', string $passkey = '')
     {
-        $this->consumerKey    = $consumerKey    ?: config('paymentgateway.mpesa.consumer_key');
-        $this->consumerSecret = $consumerSecret ?: config('paymentgateway.mpesa.consumer_secret');
-        $this->shortcode      = $shortcode      ?: config('paymentgateway.mpesa.shortcode');
-        $this->passkey        = $passkey        ?: config('paymentgateway.mpesa.passkey');
-        $this->baseUrl        = rtrim(config('paymentgateway.mpesa.base_url'), '/');
+        // Cast to string: config() returns null when the .env value is missing,
+        // which would throw a TypeError on these typed properties.
+        $this->consumerKey    = trim((string) ($consumerKey    ?: config('paymentgateway.mpesa.consumer_key')));
+        $this->consumerSecret = trim((string) ($consumerSecret ?: config('paymentgateway.mpesa.consumer_secret')));
+        $this->shortcode      = trim((string) ($shortcode      ?: config('paymentgateway.mpesa.shortcode')));
+        $this->passkey        = trim((string) ($passkey        ?: config('paymentgateway.mpesa.passkey')));
+        $this->baseUrl        = rtrim((string) (config('paymentgateway.mpesa.base_url') ?: 'https://sandbox.safaricom.co.ke'), '/');
+    }
+
+    /** Fail early with a clear message when the pay account is not fully configured. */
+    protected function assertConfigured(): void
+    {
+        $missing = [];
+        if ($this->consumerKey === '')    $missing[] = 'Consumer Key';
+        if ($this->consumerSecret === '') $missing[] = 'Consumer Secret';
+        if ($this->shortcode === '')      $missing[] = 'Shortcode';
+        if ($this->passkey === '')        $missing[] = 'Passkey';
+
+        if ($missing) {
+            throw new MpesaException('M-Pesa is not configured. Missing: ' . implode(', ', $missing) . '. Update it in Admin → Payment Accounts.');
+        }
     }
 
     protected function getAccessToken(): string
     {
-        $response = Http::withBasicAuth($this->consumerKey, $this->consumerSecret)
+        $response = Http::timeout(30)
+            ->withBasicAuth($this->consumerKey, $this->consumerSecret)
             ->get($this->baseUrl . '/oauth/v1/generate?grant_type=client_credentials');
 
         $token = trim($response->json()['access_token'] ?? '');
 
         if (!$token) {
-            Log::error('M-Pesa auth failed', ['status' => $response->status(), 'body' => $response->json()]);
-            throw new \Exception('M-Pesa authentication failed: could not obtain access token.');
+            Log::error('M-Pesa auth failed', ['status' => $response->status(), 'body' => $response->body()]);
+            throw new MpesaException(
+                'M-Pesa authentication failed (HTTP ' . $response->status() . '). '
+                . 'Check the Consumer Key/Secret and that they match the environment (' . $this->baseUrl . ').'
+            );
         }
 
         return $token;
@@ -39,11 +59,13 @@ class MpesaService
 
     public function stkPush(string $phone, float $amount, string $ref, string $callbackUrl): array
     {
+        $this->assertConfigured();
+
         $timestamp   = now()->format('YmdHis');
         $password    = base64_encode($this->shortcode . $this->passkey . $timestamp);
         $accessToken = $this->getAccessToken();
 
-        $response = Http::withToken($accessToken)
+        $response = Http::timeout(30)->withToken($accessToken)
             ->post($this->baseUrl . '/mpesa/stkpush/v1/processrequest', [
                 'BusinessShortCode' => $this->shortcode,
                 'Password'          => $password,
@@ -73,6 +95,12 @@ class MpesaService
         if (!str_starts_with($phone, '254')) {
             $phone = '254' . $phone;
         }
+
+        // Safaricom numbers: 254 + 7XXXXXXXX or 1XXXXXXXX (12 digits)
+        if (!preg_match('/^254[17]\d{8}$/', $phone)) {
+            throw new MpesaException('Invalid M-Pesa phone number. Use a Kenyan Safaricom number, e.g. 0712345678 or 254712345678.');
+        }
+
         return $phone;
     }
 }
