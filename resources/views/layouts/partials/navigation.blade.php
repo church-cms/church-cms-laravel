@@ -64,12 +64,12 @@
                                     </div>
                                 </div>
                                 <div class="py-2 leading-loose">
-                                    <li class="hover:bg-gray-200">
+                                    {{--<li class="hover:bg-gray-200">
                                         <a href="{{ url('/admin/changepassword/') }}" dusk="password-link"
                                             class="text-sm  no-underline text-black px-3">
                                             <span>Change Password</span>
                                         </a>
-                                    </li>
+                                    </li>--}}
                                     <li class="hover:bg-gray-200">
                                         <a href="{{ url('/admin/editprofile') }}"
                                             class="text-sm  no-underline text-black px-3">
