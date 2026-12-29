@@ -79,9 +79,9 @@
                                     class="capitalize text-teal-600 px-4 py-2 font-medium activate hover:bg-gray-50"
                                     value="active" id="status">Activate</a>
                                 @else
-                                <a href="#" rel="{{ url('/admin/member/updateStatus/' . $user->name) }}"
+                                {{--<a href="#" rel="{{ url('/admin/member/updateStatus/' . $user->name) }}"
                                     class="capitalize text-red-600 px-4 py-2 font-medium activate hover:bg-gray-50"
-                                    value="inactive" id="status">Deactivate</a>
+                                    value="inactive" id="status">Deactivate</a>--}}
                                 @endif
 
                                 @if ($user->email != null)

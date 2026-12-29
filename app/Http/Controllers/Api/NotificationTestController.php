@@ -16,7 +16,7 @@ use App\Models\User;
 use OpenApi\Attributes as OA;
 
 /**
- * TestController
+ * Notification TestController
  *
  * Testing and validation endpoint for API functionality.
  * Provides endpoints for testing notifications, data grouping, and push events.
@@ -24,26 +24,9 @@ use OpenApi\Attributes as OA;
  *
  * @package App\Http\Controllers\Api
  */
-class TestController extends Controller
+class NotificationTestController extends Controller
 {
-    public function index()
-    {
-        $user = User::get()->groupBy('church_id');
-        return $user;
-    }
-
-    public function events()
-    {
-        $event = Events::get()->groupBy('church_id');
-        return $event;
-    }
-
-    public function gallery()
-    {
-        $gallery = Gallery::get()->groupBy('church_id');
-        return $gallery;
-    }
-
+    
     #[OA\Post(
         path: '/api/v1/notification/create',
         tags: ['Test'],

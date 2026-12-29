@@ -29,20 +29,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 	return $request->user();
 });
 
-//Testing Purpose start
-
-Route::get('/test', 'Api\TestController@test');
-Route::get('/users', 'Api\TestController@index');
-
-Route::get('/events', 'Api\TestController@events');
-
-Route::get('/gallery', 'Api\TestController@gallery');
-
 Route::get('/events/show/details/{id}', 'Api\EventsController@showdetails');
-
-//end
-
-
 //login
 Route::post('/login', 'Api\LoginController@login');
 //logout All Devices
@@ -83,7 +70,7 @@ Route::group(
 
 		//Test Push Notification
 
-		Route::post('/notification/create', 'TestController@notification');
+		Route::post('/notification/create', 'NotificationTestController@notification');
 
 		//members
 		Route::get('/member/show', 'UserController@show');
